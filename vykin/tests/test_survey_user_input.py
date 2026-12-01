@@ -21,7 +21,7 @@ class TestSurveyUserInput(TransactionCase):
         cls.answer_yes, cls.answer_no = cls.question.suggested_answer_ids
         cls.public_user = cls.env.ref("base.public_user")
         # An internal user who can complete surveys but has no access to CRM leads.
-        cls.survey_user = new_test_user(cls.env, login="survey_only", groups="survey.group_survey_user")
+        cls.survey_user = new_test_user(cls.env, login="survey_only", groups="base.group_user,survey.group_survey_user")
 
     def _complete(self, answer, user=None):
         """Complete the survey as ``user``, or as the public user the way the controller does.

@@ -39,6 +39,7 @@ extension ``vector`` (pgvector) in the database *before* installing this module:
         'sale_crm',
         'project',
         'project_todo',
+        'hr_timesheet',
         'knowledge',
         'ai_mcp',
         'survey',
