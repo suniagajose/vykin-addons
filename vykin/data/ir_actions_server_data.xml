@@ -244,6 +244,72 @@ message = task.message_post(body=body, body_is_html=True, message_type='comment'
 ai['result'] = {'id': task.id, 'name': task.name, 'message_id': message.id}]]></field>
     </record>
 
+    <record id="timesheet_action_create_mcp" model="ir.actions.server">
+        <field name="name">AI Tool: Registrar horas en una tarea</field>
+        <field name="ai_tool_name">create_timesheet</field>
+        <field name="state">code</field>
+        <field name="model_id" ref="analytic.model_account_analytic_line"/>
+        <field name="use_in_ai" eval="True"/>
+        <field name="use_in_mcp" eval="True"/>
+        <field name="is_readonly" eval="False"/>
+        <field name="ai_tool_description">Registra horas (hoja de horas) en una tarea de proyecto de Odoo a nombre del usuario que llama; el empleado es el vinculado a ese usuario. Requiere el ID de la tarea y las horas; la descripción y la fecha son opcionales (por defecto, hoy). Solo crea: no edita ni borra líneas. Pide confirmación al usuario antes de llamarla.</field>
+        <field name="ai_tool_schema"><![CDATA[{
+    "type": "object",
+    "properties": {
+        "task_id": {
+            "type": "integer",
+            "description": "ID de la tarea (buscarla con ai_tool_search sobre project.task). Solo tareas de un proyecto que permita hojas de horas."
+        },
+        "unit_amount": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Horas a registrar en decimal, mayores que 0 y hasta 24 (1.5 es una hora y media)"
+        },
+        "name": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Descripción del trabajo (opcional; por defecto, el título de la tarea)"
+        },
+        "date": {
+            "type": "string",
+            "maxLength": 10,
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "description": "Fecha del trabajo, formato YYYY-MM-DD (opcional; por defecto, hoy)"
+        }
+    },
+    "required": [
+        "task_id",
+        "unit_amount"
+    ]
+}]]></field>
+        <!-- server action code is run with safe_eval(code.strip()) without dedent: keep it at column 0 -->
+        <field name="code"><![CDATA[task = env['project.task'].search([('id', '=', task_id), ('project_id', '!=', False)])
+if not task:
+    raise UserError("No existe una tarea de proyecto con id %s." % task_id)
+if not task.allow_timesheets:
+    raise UserError("El proyecto de la tarea %s no permite hojas de horas." % task.id)
+if not (0 < unit_amount <= 24):
+    raise UserError("Las horas deben ser mayores que 0 y no más de 24.")
+employee = env['hr.employee'].search([('user_id', '=', env.user.id), ('company_id', '=', task.company_id.id or env.company.id)], limit=1)
+if not employee:
+    raise UserError("El usuario %s no tiene un empleado vinculado en la compañía de la tarea." % env.user.name)
+vals = {
+    'task_id': task.id,
+    'project_id': task.project_id.id,
+    'employee_id': employee.id,
+    'unit_amount': unit_amount,
+    'name': name or task.name,
+}
+if date:
+    try:
+        datetime.date.fromisoformat(date)
+    except Exception:
+        raise UserError("La fecha %s no es válida; usa el formato YYYY-MM-DD." % date)
+    vals['date'] = date
+line = env['account.analytic.line'].create(vals)
+ai['result'] = {'id': line.id, 'task_id': task.id, 'employee_id': employee.id, 'date': str(line.date), 'unit_amount': line.unit_amount}]]></field>
+    </record>
+
     <record id="knowledge_article_action_create_mcp" model="ir.actions.server">
         <field name="name">AI Tool: Crear artículo de Knowledge</field>
         <field name="ai_tool_name">create_knowledge_article</field>
