@@ -9,7 +9,8 @@ Custom Odoo modules for Vykin. Branch `20.0` targets Odoo 20.0.
   (`l10n_mx`), sets the company data and holds everything AI-related, one data
   file per feature. Today: MCP tools (server actions exposed through `ai_mcp`)
   to create and update project tasks (with parent task), post internal notes on
-  them, and create and update Knowledge articles.
+  them, log timesheet hours on them (create only), and create and update
+  Knowledge articles.
   When a survey participation generates a lead (`survey_crm`), the survey title and
   answers are also logged as an internal note in the lead's chatter.
   The XML is the source of truth: upgrading the module overwrites manual edits of
